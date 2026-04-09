@@ -1,58 +1,138 @@
 # Healthcare Backend API
 
-A Django REST Framework backend for managing patients, doctors, and their assignments. Secured with JWT authentication and backed by PostgreSQL.
+A RESTful backend system for managing patients, doctors, and their assignments — built with **Django**, **Django REST Framework**, **PostgreSQL**, and **JWT Authentication**.
 
 ---
 
-## Setup Instructions
+## Tech Stack
 
-### 1. Clone & Install
+- **Backend:** Django 4.2, Django REST Framework
+- **Database:** PostgreSQL
+- **Authentication:** JWT via `djangorestframework-simplejwt`
+- **Environment Config:** `python-dotenv`
+
+---
+
+## Setup & Installation
+
+### 1. Clone the Repository
 ```bash
-git clone <repo-url>
-cd healthcare_backend
+git clone https://github.com/Abdulla-1234/healthcare-backend.git
+cd healthcare-backend
+```
+
+### 2. Create & Activate Virtual Environment
+```bash
+python -m venv venv
+
+# Windows
+venv\Scripts\activate
+
+# Mac/Linux
+source venv/bin/activate
+```
+
+### 3. Install Dependencies
+```bash
 pip install -r requirements.txt
 ```
 
-### 2. Configure Environment
-Copy `.env` and fill in your values:
+### 4. Configure Environment Variables
+```bash
+cp .env.example .env
 ```
-SECRET_KEY=your-long-random-secret-key
+Open `.env` and fill in your values:
+```env
+SECRET_KEY=your-secret-key-here
 DEBUG=True
 DB_NAME=healthcare_db
-DB_USER=postgres
-DB_PASSWORD=yourpassword
+DB_USER=your_postgres_username
+DB_PASSWORD=your_postgres_password
 DB_HOST=localhost
 DB_PORT=5432
 ```
 
-### 3. Create PostgreSQL Database
+### 5. Create PostgreSQL Database
 ```sql
+psql -U postgres
 CREATE DATABASE healthcare_db;
+\q
 ```
 
-### 4. Migrate & Run
+### 6. Run Migrations
 ```bash
 python manage.py migrate
+```
+
+### 7. Start the Server
+```bash
 python manage.py runserver
+```
+
+API is now live at: **http://127.0.0.1:8000**
+
+---
+
+## Project Structure
+
+```
+healthcare_backend/
+├── healthcare_backend/     # Project settings & root URLs
+│   ├── settings.py
+│   └── urls.py
+├── authentication/         # Register & Login (JWT)
+│   ├── models.py
+│   ├── serializers.py
+│   ├── views.py
+│   └── urls.py
+├── patients/               # Patient CRUD
+│   ├── models.py
+│   ├── serializers.py
+│   ├── views.py
+│   └── urls.py
+├── doctors/                # Doctor CRUD
+│   ├── models.py
+│   ├── serializers.py
+│   ├── views.py
+│   └── urls.py
+├── mappings/               # Patient-Doctor Assignment
+│   ├── models.py
+│   ├── serializers.py
+│   ├── views.py
+│   └── urls.py
+├── requirements.txt
+├── .env.example
+└── manage.py
 ```
 
 ---
 
-## API Reference
+## Authentication
 
-### Authentication
+All endpoints except **Register** and **Login** require a JWT token.
 
-| Method | Endpoint | Auth | Description |
-|--------|----------|------|-------------|
+Add this header to every request:
+```
+Authorization: Bearer <your_access_token>
+```
+
+---
+
+## API Endpoints
+
+### Auth
+
+| Method | Endpoint | Auth Required | Description |
+|--------|----------|---------------|-------------|
 | POST | `/api/auth/register/` | ❌ | Register a new user |
-| POST | `/api/auth/login/` | ❌ | Login and get JWT tokens |
+| POST | `/api/auth/login/` | ❌ | Login and receive JWT tokens |
 
 #### Register
 ```json
 POST /api/auth/register/
 {
-  "name": "John Doe",
-  "email": "john@example.com",
+  "name": "abdulla",
+  "email": "abdulla@example.com",
   "password": "SecurePass123!"
 }
 ```
@@ -61,13 +141,21 @@ POST /api/auth/register/
 ```json
 POST /api/auth/login/
 {
-  "email": "john@example.com",
+  "email": "abdulla@example.com",
   "password": "SecurePass123!"
 }
 ```
-Returns: `{ "tokens": { "access": "...", "refresh": "..." } }`
-
-Use the access token as: `Authorization: Bearer <access_token>`
+**Response:**
+```json
+{
+  "message": "Login successful.",
+  "user": { "id": 1, "name": "abdulla", "email": "abdulla@example.com" },
+  "tokens": {
+    "access": "eyJ...",
+    "refresh": "eyJ..."
+  }
+}
+```
 
 ---
 
@@ -75,24 +163,24 @@ Use the access token as: `Authorization: Bearer <access_token>`
 
 | Method | Endpoint | Description |
 |--------|----------|-------------|
-| POST | `/api/patients/` | Create a patient |
-| GET | `/api/patients/` | List your patients |
-| GET | `/api/patients/<id>/` | Get patient details |
-| PUT | `/api/patients/<id>/` | Update a patient |
+| POST | `/api/patients/` | Add a new patient |
+| GET | `/api/patients/` | List all your patients |
+| GET | `/api/patients/<id>/` | Get a specific patient |
+| PUT | `/api/patients/<id>/` | Update patient details |
 | DELETE | `/api/patients/<id>/` | Delete a patient |
 
-#### Patient Fields
+#### Patient Payload
 ```json
 {
-  "name": "Jane Smith",
-  "age": 35,
-  "gender": "F",
-  "contact_number": "+91-9876543210",
+  "name": "Abdulla",
+  "age": 23,
+  "gender": "M",
+  "contact_number": "9110418102",
   "address": "123 Main St, City",
-  "medical_history": "Diabetic, Hypertension"
+  "medical_history": "eyesight, long"
 }
 ```
-Gender options: `"M"` (Male), `"F"` (Female), `"O"` (Other)
+> Gender options: `"M"` (Male), `"F"` (Female), `"O"` (Other)
 
 ---
 
@@ -100,19 +188,19 @@ Gender options: `"M"` (Male), `"F"` (Female), `"O"` (Other)
 
 | Method | Endpoint | Description |
 |--------|----------|-------------|
-| POST | `/api/doctors/` | Add a doctor |
+| POST | `/api/doctors/` | Add a new doctor |
 | GET | `/api/doctors/` | List all doctors |
-| GET | `/api/doctors/<id>/` | Get doctor details |
-| PUT | `/api/doctors/<id>/` | Update a doctor |
+| GET | `/api/doctors/<id>/` | Get a specific doctor |
+| PUT | `/api/doctors/<id>/` | Update doctor details |
 | DELETE | `/api/doctors/<id>/` | Delete a doctor |
 
-#### Doctor Fields
+#### Doctor Payload
 ```json
 {
   "name": "Rajesh Kumar",
   "specialization": "Cardiologist",
   "email": "rajesh@hospital.com",
-  "contact_number": "+91-9123456789",
+  "contact_number": "9123456789",
   "experience_years": 12,
   "available": true
 }
@@ -126,53 +214,46 @@ Gender options: `"M"` (Male), `"F"` (Female), `"O"` (Other)
 |--------|----------|-------------|
 | POST | `/api/mappings/` | Assign a doctor to a patient |
 | GET | `/api/mappings/` | List all mappings |
-| GET | `/api/mappings/<patient_id>/` | Get doctors for a patient |
-| DELETE | `/api/mappings/delete/<id>/` | Remove a mapping |
+| GET | `/api/mappings/<patient_id>/` | Get all doctors for a patient |
+| DELETE | `/api/mappings/delete/<id>/` | Remove a doctor from a patient |
 
-#### Create Mapping
+#### Mapping Payload
 ```json
-POST /api/mappings/
 {
   "patient": 1,
   "doctor": 2,
-  "notes": "Follow-up appointment for cardiac review"
+  "notes": "Follow-up cardiac review"
 }
 ```
 
 ---
 
-## Project Structure
-```
-healthcare_backend/
-├── healthcare_backend/     # Project config
-│   ├── settings.py
-│   └── urls.py
-├── authentication/         # Register & Login
-│   ├── views.py
-│   ├── serializers.py
-│   └── urls.py
-├── patients/               # Patient CRUD
-│   ├── models.py
-│   ├── views.py
-│   ├── serializers.py
-│   └── urls.py
-├── doctors/                # Doctor CRUD
-│   ├── models.py
-│   ├── views.py
-│   ├── serializers.py
-│   └── urls.py
-├── mappings/               # Patient-Doctor Assignment
-│   ├── models.py
-│   ├── views.py
-│   ├── serializers.py
-│   └── urls.py
-├── requirements.txt
-└── .env
-```
+## 🧪 Testing with Postman
 
-## Key Design Decisions
-- **JWT Auth**: Access token (24h) + Refresh token (7d) via `djangorestframework-simplejwt`
-- **Ownership**: Patients are scoped to the user who created them; doctors are globally visible
-- **Mapping Guard**: Only the patient's owner can assign/remove doctors from that patient
-- **Partial Updates**: `PUT` endpoints support partial updates (PATCH semantics)
-- **Unique Constraint**: A doctor can only be assigned to a patient once
+1. Import the base URL: `http://127.0.0.1:8000`
+2. Call `POST /api/auth/register/` to create a user
+3. Call `POST /api/auth/login/` and copy the `access` token
+4. In Postman → **Authorization** tab → Type: **Bearer Token** → paste token
+5. Test all other endpoints
+
+---
+
+## 🔒 Security Notes
+
+- `.env` is excluded from the repository via `.gitignore`
+- Copy `.env.example` to `.env` and fill in your own credentials
+- Never commit real credentials to GitHub
+- JWT access tokens expire after **24 hours**; use the refresh token to get a new one
+
+---
+
+## ✅ Requirements Checklist
+
+- [x] Django + Django REST Framework
+- [x] PostgreSQL database
+- [x] JWT Authentication (`djangorestframework-simplejwt`)
+- [x] RESTful APIs for Patients, Doctors, and Mappings
+- [x] Django ORM for all database operations
+- [x] Input validation and error handling
+- [x] Environment variables for sensitive config
+- [x] Authenticated-only access to protected endpoints
